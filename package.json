@@ -1,0 +1,1 @@
+{"name":"tagball-reward-design-lab","version":"3.0.0","private":true,"scripts":{"start":"node serve.cjs","test":"node tests/engine.cjs && node tests/lesson.cjs"},"engines":{"node":">=18"}}

@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),crypto=require('node:crypto');global.crypto=crypto.webcrypto;
+const E=require('../engine.js'),D=require('../domain.js');const s=D.createSession();let checks=0;const ok=(name,fn)=>{fn();checks++;console.log('PASS',name);};
+ok('A new session cannot complete by navigation',()=>{s.lesson.phase='submit';assert.ok(D.completionIssues(s).length>5);});
+s.baseline=E.evaluate(E.createModel(),E.DEFAULTS);
+ok('Reference prediction is required before training',()=>{assert.throws(()=>D.makeTrial(s,true));});
+function run(reference=false){s.current=D.makeTrial(s,reference);assert.equal(Object.keys(s.current.model.q).length,0);E.train(s.current.model,s.current.rewards,s.budget);D.recordEvaluation(s,E.evaluate(s.current.model,s.current.rewards));return s.current;}
+function reflect(){s.current.responses.reflection='I compared the actual catch rates and behavior counts.';s.current.responses.next='I would revise the scoring rules using this evidence.';D.closeTrial(s);}
+s.draft.direction='increase';s.draft.prediction='Practice will improve the catcher while reward weights stay fixed.';run(true);
+ok('Completed training alone cannot complete a reference',()=>{assert.throws(()=>D.closeTrial(s));});reflect();const ref=D.reference(s),original=JSON.stringify(ref.model);
+s.draft=D.draft(ref);s.draft.direction='increase';s.draft.prediction='A stronger closer reward may encourage pursuit.';
+ok('Repeated defaults and multiple changes cannot pass the controlled first trial',()=>{assert.ok(D.designIssues(s).length);s.draft.rewards.closer=3;s.draft.rewards.stay=0;assert.ok(D.designIssues(s).some(x=>x.includes('ONE')));});
+s.draft.rewards.stay=-1;const one=run();
+ok('Evaluation preserves a distinct archived model',()=>{assert.equal(s.history.length,2);assert.equal(JSON.stringify(ref.model),original);assert.equal(one.evaluation.rounds,100);assert.equal(one.model.rounds,5000);});reflect();
+s.draft=D.draft(ref);s.draft.direction='decrease';s.draft.prediction='Rewarding staying while reducing the catch reward may earn points but hurt catching.';s.draft.rewards.stay=20;
+ok('Second trial requires multiple editable weights in one configuration',()=>{assert.ok(D.designIssues(s).some(x=>x.includes('TWO')));s.draft.rewards.catch=0;assert.deepEqual(D.designIssues(s),[]);});run();reflect();
+s.draft=D.draft(one);s.draft.direction='increase';s.draft.prediction='Reducing timeouts may make catching more worthwhile.';s.draft.rewards.timeout=-20;
+ok('Third trial requires earlier evidence',()=>{assert.ok(D.designIssues(s).some(x=>x.includes('earlier evidence')));});s.draft.evidence=`The first trial caught ${one.evaluation.catchRate}% versus ${ref.evaluation.catchRate}% for the reference.`;run();reflect();
+ok('Default plus three distinct fully documented student trials satisfy the lab',()=>{assert.equal(s.history.length,4);assert.equal(D.completed(s).length,3);assert.deepEqual(D.labIssues(s),[]);assert.equal(JSON.stringify(ref.model),original);});
+ok('Final comparison and exit answers remain required',()=>{assert.ok(D.completionIssues(s).length);s.lesson.bestId=ref.id;s.lesson.analysis='The default caught 78% versus 72% for a closer reward of +3; the change did not help catch rate.';s.lesson.pointsAnalysis='Higher points use different scoring rules and did not necessarily mean more catches.';s.lesson.doNow='It should clean while avoiding plants and furniture.';s.lesson.exit=['The AI updates action-value estimates while rewards stay fixed.','I compared two measured reward configurations.','The reward may ignore plants; penalize damage and measure intact plants.'];s.student='Test Student';s.period='3';assert.deepEqual(D.completionIssues(s),[]);});
+ok('JSON round trip preserves responses, models, and completion',()=>{const copy=D.migrate(JSON.parse(JSON.stringify(s)));assert.deepEqual(D.completionIssues(copy),[]);assert.deepEqual(copy.history[1].model,s.history[1].model);});
+ok('Identical configurations cannot increment the required count',()=>{s.draft=D.draft(ref);s.draft.direction='increase';s.draft.prediction='Test';s.draft.evidence='Earlier evidence';assert.ok(D.designIssues(s).some(x=>x.includes('already tested')));});
+ok('Corrupt files are rejected',()=>{const bad=JSON.parse(JSON.stringify(s));bad.history[0].model.q['0,1,60']=[null,0,0,0,0];assert.throws(()=>D.migrate(bad));});
+ok('V2 work is preserved but cannot impersonate required new assignment trials',()=>{const old={schema:1,version:'2.0.0',protocol:E.PROTOCOL,student:'Earlier',period:'2',history:[{...ref,reflections:{prediction:'Old prediction',observation:'Old reflection'}}],current:null};const migrated=D.migrate(old);assert.equal(migrated.history[0].kind,'legacy');assert.equal(D.completed(migrated).length,0);assert.equal(JSON.stringify(migrated.history[0].model),original);});
+console.log(checks+' lesson checks passed.');
