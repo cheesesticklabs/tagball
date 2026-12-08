@@ -48,9 +48,18 @@ function designIssues(s,isReference=false){
  if(s.history.some(x=>x.evaluation&&signature(x.rewards)===signature(d.rewards)))issues.push('This full reward configuration was already tested. Design a distinct configuration.');
  return [...new Set(issues)];
 }
+function trainingIssues(s){
+ const issues=[];
+ if(Object.keys(REWARDS).some(k=>!Number.isInteger(s.draft.rewards[k])||Math.abs(s.draft.rewards[k])>100))issues.push('Use whole-number reward weights from −100 to +100.');
+ if(!['increase','decrease','same'].includes(s.draft.direction))issues.push('Choose your predicted catch-rate direction.');
+ if(!nonblank(s.draft.prediction))issues.push('Write your prediction before training.');
+ return issues;
+}
 function makeTrial(s,isReference=false,id){
- const issues=designIssues(s,isReference);if(issues.length)throw Error(issues.join(' '));
- return {id:id||crypto.randomUUID(),kind:isReference?'reference':'student',number:isReference?0:completed(s).length+1,name:isReference?'Default reference':`Experiment ${completed(s).length+1}`,created:stamp(),rewards:{...s.draft.rewards},design:clone(s.draft),responses:{reflection:'',next:''},closed:false,model:E.createModel(),evaluation:null,status:'training',budget:s.budget,protocol:E.PROTOCOL};
+ const issues=trainingIssues(s);if(issues.length)throw Error(issues.join(' '));
+ isReference=isReference&&signature(s.draft.rewards)===signature(E.DEFAULTS);
+ const count=s.history.filter(x=>x.kind==='student').length+1;
+ return {id:id||crypto.randomUUID(),kind:isReference?'reference':'student',number:isReference?0:completed(s).length+1,name:isReference?'Default reference':`Experiment ${count}`,created:stamp(),rewards:{...s.draft.rewards},design:clone(s.draft),responses:{reflection:'',next:''},closed:false,model:E.createModel(),evaluation:null,status:'training',budget:s.budget,protocol:E.PROTOCOL};
 }
 function recordEvaluation(s,result){
  const x=s.current;if(!x)throw Error('No active experiment.');if(s.history.some(h=>h.id===x.id))throw Error('This experiment was already recorded.');
@@ -104,6 +113,6 @@ function migrate(input){
  s.history=records.map(x=>({id:x.id,name:x.name,kind:'legacy',number:0,created:x.created||stamp(),rewards:x.rewards,model:x.model,evaluation:x.evaluation||null,budget:Math.max(5000,x.model.rounds),design:{baseId:'',direction:'',prediction:x.reflections?.prediction||'',evidence:''},responses:{reflection:x.reflections?.observation||'',next:x.reflections?.reflection||''},closed:false,status:'legacy',protocol:E.PROTOCOL}));
  return validate(s);
 }
-const api={VERSION,REWARDS,GUIDED,DISCUSSION,DO_NOW,EXIT,clone,nonblank,signature,changes,draft,createSession,reference,completed,designIssues,makeTrial,recordEvaluation,syncResponses,closeTrial,labIssues,analysisIssues,completionIssues,commonState,validate,migrate};
+const api={VERSION,REWARDS,GUIDED,DISCUSSION,DO_NOW,EXIT,clone,nonblank,signature,changes,draft,createSession,reference,completed,designIssues,trainingIssues,makeTrial,recordEvaluation,syncResponses,closeTrial,labIssues,analysisIssues,completionIssues,commonState,validate,migrate};
 if(typeof module!=='undefined')module.exports=api;else root.TagballLesson=api;
 })(typeof self!=='undefined'?self:globalThis);
