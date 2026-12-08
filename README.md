@@ -16,7 +16,7 @@ Completion requires the default reference, three distinct tested student configu
 
 Use My work to download a JSON resume file or load V1/V2/V3 progress. Earlier models are retained as prior-version evidence and do not silently satisfy the new assignment's missing predictions and reflections. Progress saves in a separate V3 IndexedDB database. Interrupted training resumes the last successfully saved checkpoint; Stop keeps completed batches. JSON is not a second required submission.
 
-Export the actual completed report through Print / Save as PDF in the report viewer and upload that single report to Classroom. No worksheets or blank student documents are included. Optional human-play mode was omitted to prioritize the required investigation.
+Export the actual completed report through Print / Save as PDF in the report viewer and upload that single report to Classroom. No worksheets or blank student documents are included. Beat your bot is optional: choose a saved AI (or the untrained model), control the blue runner with arrows/WASD/Space or the on-screen pad, and escape for 60 catcher turns. The runner moves every third catcher turn. No training or experiment records change. Skip goes directly to discussion. This human challenge is not a standardized test.
 
 ## Checks
 
